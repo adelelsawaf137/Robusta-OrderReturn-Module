@@ -1,0 +1,39 @@
+{
+    "robusta_order_return_request": {
+        "column": {
+            "id": true,
+            "return_issue_date": true,
+            "return_completion_date": true,
+            "return_status": true,
+            "approval_status": true,
+            "rejection_reason": true,
+            "order_id": true,
+            "created_at": true,
+            "updated_at": true
+        },
+        "constraint": {
+            "PRIMARY": true,
+            "ROBUSTA_ORDER_RETURN_REQUEST_ORDER_ID": true,
+            "ROBUSTA_RETURN_ORDER_ID_SALES_ORDER_ENTITY_ID": true
+        }
+    },
+    "robusta_return_order_items_request": {
+        "column": {
+            "id": true,
+            "order_return_request_id": true,
+            "sales_order_item_id": true,
+            "quantity": true,
+            "return_reason": true,
+            "refund_amount": true,
+            "refund_status": true,
+            "return_approval_status": true,
+            "return_rejection_reason": true,
+            "images": true
+        },
+        "constraint": {
+            "PRIMARY": true,
+            "FK_10FC445B19D21DAD352A7A03298EFCB4": true,
+            "FK_75213CAFCB6371A47EF48B6C0FD11FB4": true
+        }
+    }
+}

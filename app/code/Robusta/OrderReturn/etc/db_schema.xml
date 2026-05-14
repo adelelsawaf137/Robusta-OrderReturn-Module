@@ -1,0 +1,74 @@
+<?xml version="1.0"?>
+<schema xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+    xsi:noNamespaceSchemaLocation="urn:magento:framework:Setup/Declaration/Schema/etc/schema.xsd">
+
+    <table name="robusta_order_return_request" resource="default" engine="innodb" comment="Order Return Request Table">
+
+        <column xsi:type="int" name="id" unsigned="true" nullable="false" identity="true" comment="ID"/>
+        <column xsi:type="timestamp" name="return_issue_date" nullable="false" comment="Return Request Issue Date"/>
+        <column xsi:type="timestamp" name="return_completion_date" nullable="true" comment="Return Request Completion Date"/>
+        <column xsi:type="text" name="return_status" nullable="false" comment="Return Status"/>
+        <column xsi:type="varchar" name="approval_status" default="pending" nullable="false" comment="Approval Status"/>
+        <column xsi:type="text" name="rejection_reason" nullable="true" comment="Rejection Reason"/>
+        <column xsi:type="int" name="order_id" unsigned="true" nullable="false" comment="Order ID"/>
+      
+        <column xsi:type="timestamp" name="created_at" on_update="false" nullable="false"
+            default="CURRENT_TIMESTAMP" comment="Creation Time"/>
+        <column xsi:type="timestamp" name="updated_at" on_update="true" nullable="true"
+            default="CURRENT_TIMESTAMP" comment="Updated Time"/>
+
+
+        <constraint xsi:type="primary" referenceId="PRIMARY">
+            <column name="id"/>
+        </constraint>
+
+        <constraint xsi:type="foreign"
+            referenceId="ROBUSTA_RETURN_ORDER_ID_SALES_ORDER_ENTITY_ID"
+            table="robusta_order_return_request"
+            column="order_id"
+            referenceTable="sales_order"
+            referenceColumn="entity_id"
+            onDelete="CASCADE"/>
+
+        <constraint xsi:type="unique" referenceId="ROBUSTA_ORDER_RETURN_REQUEST_ORDER_ID">
+            <column name="order_id"/>
+        </constraint>
+
+    </table>
+
+    <table name="robusta_return_order_items_request" resource="default" engine="innodb">
+        <column xsi:type="int" name="id" unsigned="true" nullable="false" padding="10" identity="true" comment="ID"/>
+        <column xsi:type="int" name="order_return_request_id" unsigned="true" nullable="false" />
+        <column xsi:type="int" name="sales_order_item_id" unsigned="true" nullable="false" comment="Sales Order Item ID"/>
+        <column xsi:type="int" name="quantity" nullable="false" default="1" />
+        <column xsi:type="text" name="return_reason" nullable="true" comment="Return Reason"/>
+        <column xsi:type="decimal" name="refund_amount" nullable="true" comment="Refund Amount"/>
+        <column xsi:type="varchar" name="refund_status" default="pending" nullable="false" comment="Refund Status"/>    
+        <column xsi:type="varchar" name="return_approval_status" default="pending" nullable="false" comment="Return Approval Status"/>
+        <column xsi:type="varchar" name="return_rejection_reason" nullable="true" comment="Return Approval Reason"/>
+        <column xsi:type="json" name="images" nullable="true" comment="Return Item Images"/>
+        <constraint xsi:type="primary" referenceId="PRIMARY">
+            <column name="id"/>
+        </constraint>
+
+        <constraint xsi:type="foreign"
+            referenceId="RETURN_ORDER_ITEMS_REQUEST_ORDER_RETURN_REQUEST_ID"
+            table="robusta_return_order_items_request"
+            column="order_return_request_id"
+            referenceTable="robusta_order_return_request"
+            referenceColumn="id"
+            onDelete="CASCADE"/>
+
+        <constraint xsi:type="foreign"
+            referenceId="RETURN_ORDER_ITEMS_REQUEST_SALES_ORDER_ITEM_ID"
+            table="robusta_return_order_items_request"
+            column="sales_order_item_id"
+            referenceTable="sales_order_item"
+            referenceColumn="item_id"
+            onDelete="CASCADE"/>
+
+
+    </table>
+
+
+</schema>

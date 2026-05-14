@@ -1,0 +1,96 @@
+<?php
+/**
+ * @var \Robusta\OrderReturn\Block\Adminhtml\ReturnRequest\View $block
+ */
+$returnItemRows = $block->getReturnItemRows();
+$returnRequestId = (string)$block->getReturnRequest()->getId();
+$returnViewUrl = $block->getUrl('orderreturn/returnrequest/view', ['id' => $returnRequestId]);
+?>
+<div class="page-main-actions">
+    <div class="page-actions">
+        <div class="page-actions-buttons">
+            <button type="button" class="action-back" onclick="location.href='<?= $block->escapeUrl($block->getUrl('*/*/')) ?>'">
+                <span><?= $block->escapeHtml(__('Back to order returns')) ?></span>
+            </button>
+        </div>
+    </div>
+</div>
+
+<div class="admin__page-section">
+    <div class="admin__page-section-content">
+        <div class="admin__data-grid-wrap">
+            <table class="data-grid admin__table-primary">
+                <caption style="caption-side: top; text-align: left; padding: 0 0 1rem 0;">
+                    <strong><?= $block->escapeHtml(__('Return request ID')) ?>:</strong>
+                    <a href="<?= $block->escapeUrl($returnViewUrl) ?>"><?= $block->escapeHtml($returnRequestId) ?></a>
+                </caption>
+                <thead>
+                <tr>
+                    <th class="data-grid-th"><?= $block->escapeHtml(__('Line #')) ?></th>
+                    <th class="data-grid-th"><?= $block->escapeHtml(__('Product')) ?></th>
+                    <th class="data-grid-th"><?= $block->escapeHtml(__('SKU')) ?></th>
+                    <th class="data-grid-th"><?= $block->escapeHtml(__('Qty ordered')) ?></th>
+                    <th class="data-grid-th"><?= $block->escapeHtml(__('Return qty')) ?></th>
+                    <th class="data-grid-th"><?= $block->escapeHtml(__('Refund amount')) ?></th>
+                    <th class="data-grid-th"><?= $block->escapeHtml(__('Return reason')) ?></th>
+                    <th class="data-grid-th"><?= $block->escapeHtml(__('Images')) ?></th>
+                    <th class="data-grid-th"><?= $block->escapeHtml(__('Refund status')) ?></th>
+                    <th class="data-grid-th"><?= $block->escapeHtml(__('Item approval')) ?></th>
+                </tr>
+                </thead>
+                <tbody>
+                <?php if (count($returnItemRows) === 0): ?>
+                    <tr>
+                        <td colspan="10"><?= $block->escapeHtml(__('No line items for this return.')) ?></td>
+                    </tr>
+                <?php endif; ?>
+                <?php foreach ($returnItemRows as $row): ?>
+                    <tr>
+                        <td><?= $block->escapeHtml((string)$row['return_line_id']) ?></td>
+                        <td><?= $block->escapeHtml((string)$row['product_name']) ?></td>
+                        <td><?= $block->escapeHtml((string)$row['sku']) ?></td>
+                        <td><?= $row['qty_ordered'] !== null ? $block->escapeHtml((string)$row['qty_ordered']) : '—' ?></td>
+                        <td><?= $block->escapeHtml((string)$row['return_qty']) ?></td>
+                        <td>
+                            <?php if ($row['refund_amount_formatted'] !== '—'): ?>
+                                <?= /* @noEscape */ $row['refund_amount_formatted'] ?>
+                            <?php else: ?>
+                                —
+                            <?php endif; ?>
+                        </td>
+                        <td><?= $row['return_reason'] !== '' ? $block->escapeHtml((string)$row['return_reason']) : '—' ?></td>
+                        <td>
+                            <?php if (!empty($row['image_urls'])): ?>
+                                <?php foreach ($row['image_urls'] as $imgUrl): ?>
+                                    <a href="<?= $block->escapeUrl($imgUrl) ?>"
+                                       target="_blank"
+                                       rel="noopener noreferrer"
+                                       title="<?= $block->escapeHtmlAttr(__('Open image')) ?>">
+                                        <img src="<?= $block->escapeUrl($imgUrl) ?>"
+                                             alt=""
+                                             width="48"
+                                             height="48"
+                                             loading="lazy"
+                                             style="object-fit:cover;vertical-align:middle;margin:2px;border:1px solid #ccc;"/>
+                                    </a>
+                                <?php endforeach; ?>
+                            <?php else: ?>
+                                —
+                            <?php endif; ?>
+                        </td>
+                        <td><?= $block->escapeHtml((string)$row['refund_status']) ?></td>
+                        <td><?= $block->escapeHtml((string)$row['item_approval_status']) ?></td>
+                    </tr>
+                <?php endforeach; ?>
+                </tbody>
+            </table>
+        </div>
+
+        <div class="admin__fieldset-wrapper-content" style="margin-top: 1.5rem;">
+            <p class="admin__field">
+                <strong><?= $block->escapeHtml(__('Total refund')) ?>:</strong>
+                <?= /* @noEscape */ $block->getTotalRefundFromItemsFormatted() ?>
+            </p>
+        </div>
+    </div>
+</div>

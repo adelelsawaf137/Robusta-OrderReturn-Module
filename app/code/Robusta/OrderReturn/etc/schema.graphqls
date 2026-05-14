@@ -1,0 +1,23 @@
+type Mutation {
+    submitOrderReturnRequest(
+        input: OrderReturnRequestInput!
+    ): OrderReturnRequestOutput @resolver(class: "Robusta\\OrderReturn\\Model\\Resolver\\SubmitOrderReturnRequest")
+}
+input OrderReturnRequestInput {
+    order_id: Int!
+    reason: String
+    items: [OrderReturnItemInput!]!
+}
+input OrderReturnItemInput {
+    order_item_id: Int!
+    qty: Int!
+    reason: String
+    images: [String]
+}
+type OrderReturnRequestOutput {
+    id: Int
+    order_id: Int
+    return_status: String
+    approval_status: String
+    message: String
+}

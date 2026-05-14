@@ -1,0 +1,14 @@
+<?xml version="1.0"?>
+<config xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+        xsi:noNamespaceSchemaLocation="urn:magento:module:Magento_Backend:etc/menu.xsd">
+    <menu>
+        <add id="Robusta_OrderReturn::order_returns"
+             title="Order Returns"
+             translate="title"
+             module="Robusta_OrderReturn"
+             sortOrder="45"
+             parent="Magento_Sales::sales_operation"
+             action="orderreturn/returnrequest"
+             resource="Robusta_OrderReturn::order_returns"/>
+    </menu>
+</config>

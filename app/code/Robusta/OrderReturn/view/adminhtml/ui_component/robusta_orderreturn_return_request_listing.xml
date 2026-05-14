@@ -1,0 +1,77 @@
+<?xml version="1.0"?>
+<listing xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+         xsi:noNamespaceSchemaLocation="urn:magento:module:Magento_Ui:etc/ui_configuration.xsd">
+    <argument name="data" xsi:type="array">
+        <item name="js_config" xsi:type="array">
+            <item name="provider" xsi:type="string">robusta_orderreturn_return_request_listing.robusta_orderreturn_return_request_listing_data_source</item>
+        </item>
+    </argument>
+    <settings>
+        <spinner>robusta_orderreturn_return_request_columns</spinner>
+        <deps>
+            <dep>robusta_orderreturn_return_request_listing.robusta_orderreturn_return_request_listing_data_source</dep>
+        </deps>
+    </settings>
+    <dataSource name="robusta_orderreturn_return_request_listing_data_source" component="Magento_Ui/js/grid/provider">
+        <settings>
+            <updateUrl path="mui/index/render"/>
+        </settings>
+        <aclResource>Robusta_OrderReturn::order_returns</aclResource>
+        <dataProvider name="robusta_orderreturn_return_request_listing_data_source"
+                      class="Magento\Framework\View\Element\UiComponent\DataProvider\DataProvider">
+            <settings>
+                <requestFieldName>id</requestFieldName>
+                <primaryFieldName>id</primaryFieldName>
+            </settings>
+        </dataProvider>
+    </dataSource>
+    <listingToolbar name="listing_top">
+        <bookmark name="bookmarks"/>
+        <columnsControls name="columns_controls"/>
+        <filters name="listing_filters"/>
+        <paging name="listing_paging"/>
+    </listingToolbar>
+    <columns name="robusta_orderreturn_return_request_columns">
+        <column name="id" class="Robusta\OrderReturn\Ui\Component\Listing\Column\ReturnRequestViewLink">
+            <settings>
+                <label translate="true">Return request ID</label>
+                <filter>text</filter>
+                <bodyTmpl>ui/grid/cells/html</bodyTmpl>
+            </settings>
+        </column>
+        <column name="increment_id">
+            <settings>
+                <label translate="true">Order</label>
+                <filter>text</filter>
+            </settings>
+        </column>
+        <column name="total_refund_amount" class="Magento\Sales\Ui\Component\Listing\Column\Price">
+            <settings>
+                <label translate="true">Total Refund Amount</label>
+                <filter>textRange</filter>
+            </settings>
+        </column>
+        <column name="order_id">
+            <settings>
+                <label translate="true">Order ID</label>
+                <filter>text</filter>
+            </settings>
+        </column>
+        <column name="approval_status" component="Magento_Ui/js/grid/columns/select">
+            <settings>
+                <label translate="true">Approval Status</label>
+                <filter>select</filter>
+                <dataType>select</dataType>
+                <options class="Robusta\OrderReturn\Ui\Component\Listing\Column\ApprovalStatus\Options"/>
+            </settings>
+        </column>
+        <column name="return_issue_date" class="Magento\Ui\Component\Listing\Columns\Date"
+                component="Magento_Ui/js/grid/columns/date">
+            <settings>
+                <label translate="true">Return Issue Date</label>
+                <filter>dateRange</filter>
+                <dataType>date</dataType>
+            </settings>
+        </column>
+    </columns>
+</listing>

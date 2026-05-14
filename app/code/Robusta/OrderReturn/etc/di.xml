@@ -1,0 +1,39 @@
+<?xml version="1.0"?>
+<config xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+        xsi:noNamespaceSchemaLocation="urn:magento:framework:ObjectManager/etc/config.xsd">
+
+    <!-- ========================= -->
+    <!-- REPOSITORY BINDINGS -->
+    <!-- ========================= -->
+
+    <preference for="Robusta\OrderReturn\Api\Repository\OrderReturnRequestRepositoryInterface"
+                type="Robusta\OrderReturn\Model\Repository\OrderReturnRequestRepository"/>
+
+    <preference for="Robusta\OrderReturn\Api\Repository\OrderReturnItemRepositoryInterface"
+                type="Robusta\OrderReturn\Model\Repository\OrderReturnItemRepository"/>
+
+    <!-- ========================= -->
+    <!-- DATA MODEL BINDINGS -->
+    <!-- ========================= -->
+
+    <preference for="Robusta\OrderReturn\Api\Data\OrderReturnRequestInterface"
+                type="Robusta\OrderReturn\Model\OrderReturnRequest"/>
+
+    <preference for="Robusta\OrderReturn\Api\Data\OrderReturnItemInterface"
+                type="Robusta\OrderReturn\Model\OrderReturnItem"/>
+
+    <type name="Robusta\OrderReturn\Model\ResourceModel\OrderReturnRequest\Grid\Collection">
+        <arguments>
+            <argument name="mainTable" xsi:type="string">robusta_order_return_request</argument>
+            <argument name="resourceModel" xsi:type="string">Robusta\OrderReturn\Model\ResourceModel\OrderReturnRequest</argument>
+        </arguments>
+    </type>
+    <type name="Magento\Framework\View\Element\UiComponent\DataProvider\CollectionFactory">
+        <arguments>
+            <argument name="collections" xsi:type="array">
+                <item name="robusta_orderreturn_return_request_listing_data_source" xsi:type="string">Robusta\OrderReturn\Model\ResourceModel\OrderReturnRequest\Grid\Collection</item>
+            </argument>
+        </arguments>
+    </type>
+
+</config>
