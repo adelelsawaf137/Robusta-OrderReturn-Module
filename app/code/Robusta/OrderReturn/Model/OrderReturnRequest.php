@@ -32,6 +32,12 @@ class OrderReturnRequest extends AbstractModel implements OrderReturnRequestInte
         return $this->getData(OrderReturnRequestInterface::RETURN_REASON);
     }
 
+    public function getRejectionReason(): ?string
+    {
+        $v = $this->getData(OrderReturnRequestInterface::REJECTION_REASON);
+        return $v !== null && $v !== '' ? (string)$v : null;
+    }
+
     public function getReturnIssueDate()
     {
         return $this->getData(OrderReturnRequestInterface::RETURN_ISSUE_DATE);
@@ -60,6 +66,11 @@ class OrderReturnRequest extends AbstractModel implements OrderReturnRequestInte
     public function setReturnReason($reason)
     {
         return $this->setData(OrderReturnRequestInterface::RETURN_REASON, $reason);
+    }
+
+    public function setRejectionReason(?string $reason)
+    {
+        return $this->setData(OrderReturnRequestInterface::REJECTION_REASON, $reason);
     }
 
     public function setReturnIssueDate($date)

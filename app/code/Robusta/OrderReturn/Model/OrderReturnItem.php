@@ -64,6 +64,12 @@ class OrderReturnItem extends AbstractModel implements OrderReturnItemInterface
         return $v !== null && $v !== '' ? (string)$v : null;
     }
 
+    public function getRejectionReason(): ?string
+    {
+        $v = $this->getData(OrderReturnItemInterface::REJECTION_REASON);
+        return $v !== null && $v !== '' ? (string)$v : null;
+    }
+
     public function setRequestId($id)
     {
         return $this->setData(OrderReturnItemInterface::REQUEST_ID, $id);
@@ -97,5 +103,10 @@ class OrderReturnItem extends AbstractModel implements OrderReturnItemInterface
     public function setReturnReason(?string $reason)
     {
         return $this->setData(OrderReturnItemInterface::RETURN_REASON, $reason);
+    }
+
+    public function setRejectionReason(?string $reason)
+    {
+        return $this->setData(OrderReturnItemInterface::REJECTION_REASON, $reason);
     }
 }
