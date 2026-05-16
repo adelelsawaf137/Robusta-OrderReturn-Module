@@ -13,7 +13,10 @@ use Magento\Sales\Api\OrderRepositoryInterface;
 use Magento\Store\Model\StoreManagerInterface;
 use Robusta\OrderReturn\Api\Data\OrderReturnRequestInterface;
 use Robusta\OrderReturn\Api\Repository\OrderReturnRequestRepositoryInterface;
+use Robusta\OrderReturn\Model\Enums\ApprovalStatus;
+use Robusta\OrderReturn\Model\OrderReturnItem;
 use Robusta\OrderReturn\Model\ResourceModel\OrderReturnItem\CollectionFactory as ReturnItemCollectionFactory;
+use Robusta\OrderReturn\Model\Service\OrderReturnApprovalService;
 
 class View extends Template
 {
@@ -29,11 +32,14 @@ class View extends Template
 
     private ?float $totalRefundFromItems = null;
 
+    private ?float $totalAcceptedRefundFromItems = null;
+
     public function __construct(
         Context $context,
         private readonly OrderReturnRequestRepositoryInterface $returnRequestRepository,
         private readonly OrderRepositoryInterface $orderRepository,
         private readonly ReturnItemCollectionFactory $returnItemCollectionFactory,
+        private readonly OrderReturnApprovalService $orderReturnApprovalService,
         private readonly PriceCurrencyInterface $priceCurrency,
         private readonly StoreManagerInterface $storeManager,
         array $data = []
@@ -78,53 +84,24 @@ class View extends Template
         }
 
         $order = $this->getOrder();
-        $requestId = (int)$this->getReturnRequest()->getId();
-
-        $collection = $this->returnItemCollectionFactory->create();
-        $collection->addFieldToFilter('order_return_request_id', $requestId);
-
         $rows = [];
-        $sum = 0.0;
+        $totalRefund = 0.0;
+        $totalAcceptedRefund = 0.0;
 
-        foreach ($collection as $returnLine) {
-            $orderItemId = (int)$returnLine->getOrderItemId();
-            $orderItem = $this->getOrderItemById($order, $orderItemId);
-
-            $rawRefund = $returnLine->getRefundAmount();
-            $refundFloat = $rawRefund !== null && $rawRefund !== '' ? (float)$rawRefund : null;
-            if ($refundFloat !== null) {
-                $sum += $refundFloat;
-            }
-
-            $imageUrls = [];
-            $rawImages = $returnLine->getImages();
-            if (is_array($rawImages)) {
-                foreach ($rawImages as $path) {
-                    $url = $this->buildReturnImageUrl((string)$path, (int)$order->getStoreId());
-                    if ($url !== '') {
-                        $imageUrls[] = $url;
-                    }
+        foreach ($this->loadReturnItemsForCurrentRequest() as $returnLine) {
+            $refundAmount = $this->parseRefundAmount($returnLine->getRefundAmount());
+            if ($refundAmount !== null) {
+                $totalRefund += $refundAmount;
+                if ((string)$returnLine->getApprovalStatus() === ApprovalStatus::APPROVED) {
+                    $totalAcceptedRefund += $refundAmount;
                 }
             }
-
-            $rows[] = [
-                'return_line_id' => (int)$returnLine->getId(),
-                'product_name' => $orderItem ? (string)$orderItem->getName() : '—',
-                'sku' => $orderItem ? (string)$orderItem->getSku() : '—',
-                'qty_ordered' => $orderItem ? (float)$orderItem->getQtyOrdered() : null,
-                'return_qty' => (float)$returnLine->getQty(),
-                'refund_amount_formatted' => $refundFloat !== null
-                    ? $this->formatBaseAmount($order, $refundFloat)
-                    : '—',
-                'return_reason' => (string)($returnLine->getReturnReason() ?? ''),
-                'image_urls' => $imageUrls,
-                'refund_status' => (string)$returnLine->getRefundStatus(),
-                'item_approval_status' => (string)$returnLine->getApprovalStatus(),
-            ];
+            $rows[] = $this->buildReturnItemRow($order, $returnLine, $refundAmount);
         }
 
         $this->returnItemRows = $rows;
-        $this->totalRefundFromItems = $sum;
+        $this->totalRefundFromItems = $totalRefund;
+        $this->totalAcceptedRefundFromItems = $totalAcceptedRefund;
 
         return $this->returnItemRows;
     }
@@ -143,6 +120,127 @@ class View extends Template
     public function getTotalRefundFromItemsFormatted(): string
     {
         return $this->formatBaseAmount($this->getOrder(), $this->getTotalRefundFromItems());
+    }
+
+    /**
+     * Sum of refund_amount for return items with approval status approved.
+     */
+    public function getTotalAcceptedRefundFromItems(): float
+    {
+        if ($this->totalAcceptedRefundFromItems === null) {
+            $this->getReturnItemRows();
+        }
+
+        return $this->totalAcceptedRefundFromItems ?? 0.0;
+    }
+
+    public function getTotalAcceptedRefundFromItemsFormatted(): string
+    {
+        return $this->formatBaseAmount($this->getOrder(), $this->getTotalAcceptedRefundFromItems());
+    }
+
+    public function getApproveItemConfirmMessage(): string
+    {
+        return (string)__('Are you sure you want to approve this return item?');
+    }
+
+    public function getReturnRequestApprovalLabel(): string
+    {
+        return $this->getApprovalStatusLabel((string)$this->getReturnRequest()->getApprovalStatus());
+    }
+
+    public function getReturnRequestRejectionReason(): string
+    {
+        return (string)($this->getReturnRequest()->getRejectionReason() ?? '');
+    }
+
+    public function getApproveItemUrl(int $returnItemId): string
+    {
+        return $this->getUrl('orderreturn/returnrequest/approveItem', [
+            'id' => $this->getReturnRequestId(),
+            'item_id' => $returnItemId,
+        ]);
+    }
+
+    public function getRejectItemUrl(): string
+    {
+        return $this->getUrl('orderreturn/returnrequest/rejectItem', [
+            'id' => $this->getReturnRequestId(),
+        ]);
+    }
+
+    /**
+     * @return \Robusta\OrderReturn\Model\ResourceModel\OrderReturnItem\Collection
+     */
+    private function loadReturnItemsForCurrentRequest()
+    {
+        $collection = $this->returnItemCollectionFactory->create();
+        $collection->addFieldToFilter('order_return_request_id', (int)$this->getReturnRequest()->getId());
+
+        return $collection;
+    }
+
+    /**
+     * @return array<string, mixed>
+     */
+    private function buildReturnItemRow(
+        \Magento\Sales\Api\Data\OrderInterface $order,
+        OrderReturnItem $returnLine,
+        ?float $refundAmount
+    ): array {
+        $orderItem = $this->getOrderItemById($order, (int)$returnLine->getOrderItemId());
+        $approvalStatus = (string)$returnLine->getApprovalStatus();
+
+        return [
+            'return_line_id' => (int)$returnLine->getId(),
+            'product_name' => $orderItem ? (string)$orderItem->getName() : '—',
+            'sku' => $orderItem ? (string)$orderItem->getSku() : '—',
+            'qty_ordered' => $orderItem ? (float)$orderItem->getQtyOrdered() : null,
+            'return_qty' => (float)$returnLine->getQty(),
+            'refund_amount_formatted' => $refundAmount !== null
+                ? $this->formatBaseAmount($order, $refundAmount)
+                : '—',
+            'return_reason' => (string)($returnLine->getReturnReason() ?? ''),
+            'image_urls' => $this->resolveReturnImageUrls($returnLine, (int)$order->getStoreId()),
+            'refund_status' => (string)$returnLine->getRefundStatus(),
+            'item_approval_status' => $approvalStatus,
+            'item_approval_label' => $this->getApprovalStatusLabel($approvalStatus),
+            'item_rejection_reason' => (string)($returnLine->getRejectionReason() ?? ''),
+            'can_be_approved' => $this->orderReturnApprovalService->canBeApproved(
+                (int)$returnLine->getId(),
+                (int)$this->getReturnRequest()->getId()
+            ),
+        ];
+    }
+
+    private function parseRefundAmount(mixed $rawRefund): ?float
+    {
+        if ($rawRefund === null || $rawRefund === '') {
+            return null;
+        }
+
+        return (float)$rawRefund;
+    }
+
+    /**
+     * @return string[]
+     */
+    private function resolveReturnImageUrls(OrderReturnItem $returnLine, int $storeId): array
+    {
+        $urls = [];
+        foreach ($returnLine->getImages() as $path) {
+            $url = $this->buildReturnImageUrl((string)$path, $storeId);
+            if ($url !== '') {
+                $urls[] = $url;
+            }
+        }
+
+        return $urls;
+    }
+
+    private function getApprovalStatusLabel(string $status): string
+    {
+        return (string)(ApprovalStatus::getOptions()[$status] ?? $status);
     }
 
     private function formatBaseAmount(\Magento\Sales\Api\Data\OrderInterface $order, float $amount): string

@@ -5,6 +5,10 @@
 $returnItemRows = $block->getReturnItemRows();
 $returnRequestId = (string)$block->getReturnRequest()->getId();
 $returnViewUrl = $block->getUrl('orderreturn/returnrequest/view', ['id' => $returnRequestId]);
+$rejectItemUrl = $block->getRejectItemUrl();
+$formKey = $block->getFormKey();
+$requestRejectionReason = $block->getReturnRequestRejectionReason();
+$approveConfirmMessage = $block->getApproveItemConfirmMessage();
 ?>
 <div class="page-main-actions">
     <div class="page-actions">
@@ -18,11 +22,27 @@ $returnViewUrl = $block->getUrl('orderreturn/returnrequest/view', ['id' => $retu
 
 <div class="admin__page-section">
     <div class="admin__page-section-content">
+        <div class="admin__fieldset-wrapper-content" style="margin-bottom: 1.5rem;">
+            <p class="admin__field">
+                <strong><?= $block->escapeHtml(__('Return request ID')) ?>:</strong>
+                <a href="<?= $block->escapeUrl($returnViewUrl) ?>"><?= $block->escapeHtml($returnRequestId) ?></a>
+            </p>
+            <p class="admin__field">
+                <strong><?= $block->escapeHtml(__('Return approval')) ?>:</strong>
+                <?= $block->escapeHtml($block->getReturnRequestApprovalLabel()) ?>
+            </p>
+            <?php if ($requestRejectionReason !== ''): ?>
+                <p class="admin__field">
+                    <strong><?= $block->escapeHtml(__('Return rejection reason')) ?>:</strong>
+                    <?= $block->escapeHtml($requestRejectionReason) ?>
+                </p>
+            <?php endif; ?>
+        </div>
+
         <div class="admin__data-grid-wrap">
             <table class="data-grid admin__table-primary">
                 <caption style="caption-side: top; text-align: left; padding: 0 0 1rem 0;">
-                    <strong><?= $block->escapeHtml(__('Return request ID')) ?>:</strong>
-                    <a href="<?= $block->escapeUrl($returnViewUrl) ?>"><?= $block->escapeHtml($returnRequestId) ?></a>
+                    <strong><?= $block->escapeHtml(__('Return items')) ?></strong>
                 </caption>
                 <thead>
                 <tr>
@@ -36,12 +56,14 @@ $returnViewUrl = $block->getUrl('orderreturn/returnrequest/view', ['id' => $retu
                     <th class="data-grid-th"><?= $block->escapeHtml(__('Images')) ?></th>
                     <th class="data-grid-th"><?= $block->escapeHtml(__('Refund status')) ?></th>
                     <th class="data-grid-th"><?= $block->escapeHtml(__('Item approval')) ?></th>
+                    <th class="data-grid-th"><?= $block->escapeHtml(__('Rejection reason')) ?></th>
+                    <th class="data-grid-th"><?= $block->escapeHtml(__('Actions')) ?></th>
                 </tr>
                 </thead>
                 <tbody>
                 <?php if (count($returnItemRows) === 0): ?>
                     <tr>
-                        <td colspan="10"><?= $block->escapeHtml(__('No line items for this return.')) ?></td>
+                        <td colspan="12"><?= $block->escapeHtml(__('No line items for this return.')) ?></td>
                     </tr>
                 <?php endif; ?>
                 <?php foreach ($returnItemRows as $row): ?>
@@ -79,7 +101,51 @@ $returnViewUrl = $block->getUrl('orderreturn/returnrequest/view', ['id' => $retu
                             <?php endif; ?>
                         </td>
                         <td><?= $block->escapeHtml((string)$row['refund_status']) ?></td>
-                        <td><?= $block->escapeHtml((string)$row['item_approval_status']) ?></td>
+                        <td><?= $block->escapeHtml((string)$row['item_approval_label']) ?></td>
+                        <td>
+                            <?= $row['item_rejection_reason'] !== ''
+                                ? $block->escapeHtml((string)$row['item_rejection_reason'])
+                                : '—' ?>
+                        </td>
+                        <td>
+                            <?php if ($row['can_be_approved']): ?>
+                                <form action="<?= $block->escapeUrl($block->getApproveItemUrl((int)$row['return_line_id'])) ?>"
+                                      method="post"
+                                      style="display:inline-block;margin-right:0.5rem;"
+                                      class="orderreturn-approve-item-form"
+                                      data-approve-confirm="<?= $block->escapeHtmlAttr($approveConfirmMessage) ?>">
+                                    <input type="hidden" name="form_key" value="<?= $block->escapeHtmlAttr($formKey) ?>"/>
+                                    <button type="submit" class="action-secondary orderreturn-approve-item-button">
+                                        <span><?= $block->escapeHtml(__('Approve')) ?></span>
+                                    </button>
+                                </form>
+                                <details style="display:inline-block;max-width:280px;">
+                                    <summary class="action-secondary" style="cursor:pointer;list-style:none;display:inline-block;padding:0.5rem 1rem;border:1px solid #adadad;">
+                                        <?= $block->escapeHtml(__('Reject')) ?>
+                                    </summary>
+                                    <form action="<?= $block->escapeUrl($rejectItemUrl) ?>"
+                                          method="post"
+                                          style="margin-top:0.5rem;padding:0.5rem;border:1px solid #ccc;background:#f8f8f8;">
+                                        <input type="hidden" name="form_key" value="<?= $block->escapeHtmlAttr($formKey) ?>"/>
+                                        <input type="hidden" name="item_id" value="<?= $block->escapeHtmlAttr((string)$row['return_line_id']) ?>"/>
+                                        <label class="admin__field-label" for="rejection_reason_<?= (int)$row['return_line_id'] ?>">
+                                            <?= $block->escapeHtml(__('Rejection reason')) ?>
+                                        </label>
+                                        <textarea name="rejection_reason"
+                                                  id="rejection_reason_<?= (int)$row['return_line_id'] ?>"
+                                                  class="admin__control-textarea"
+                                                  rows="3"
+                                                  required="required"
+                                                  style="width:100%;margin:0.25rem 0;"></textarea>
+                                        <button type="submit" class="action-secondary">
+                                            <span><?= $block->escapeHtml(__('Confirm reject')) ?></span>
+                                        </button>
+                                    </form>
+                                </details>
+                            <?php else: ?>
+                                —
+                            <?php endif; ?>
+                        </td>
                     </tr>
                 <?php endforeach; ?>
                 </tbody>
@@ -91,6 +157,23 @@ $returnViewUrl = $block->getUrl('orderreturn/returnrequest/view', ['id' => $retu
                 <strong><?= $block->escapeHtml(__('Total refund')) ?>:</strong>
                 <?= /* @noEscape */ $block->getTotalRefundFromItemsFormatted() ?>
             </p>
+            <p class="admin__field">
+                <strong><?= $block->escapeHtml(__('Total accepted refund')) ?>:</strong>
+                <?= /* @noEscape */ $block->getTotalAcceptedRefundFromItemsFormatted() ?>
+            </p>
         </div>
     </div>
 </div>
+
+<script>
+    require(['jquery'], function ($) {
+        'use strict';
+
+        $(document).on('submit', '.orderreturn-approve-item-form', function (event) {
+            var message = $(this).data('approve-confirm');
+            if (message && !window.confirm(message)) {
+                event.preventDefault();
+            }
+        });
+    });
+</script>
