@@ -10,5 +10,10 @@ interface OrderReturnRequestRepositoryInterface
 {
     public function getById(int $id): OrderReturnRequestInterface;
 
+    /**
+     * @throws \Magento\Framework\Exception\NoSuchEntityException
+     */
+    public function getByOrderId(int $orderId): OrderReturnRequestInterface;
+
     public function save(OrderReturnRequestInterface $model): OrderReturnRequestInterface;
 }

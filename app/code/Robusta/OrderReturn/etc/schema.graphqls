@@ -1,19 +1,61 @@
+type Query {
+    getOrderReturnWithItems(return_request_id: Int!): OrderReturnWithItems
+        @resolver(class: "Robusta\\OrderReturn\\Model\\Resolver\\GetOrderReturnWithItems")
+        @doc(description: "Order return request with line items for storefront or courier.")
+}
+
 type Mutation {
     submitOrderReturnRequest(
         input: OrderReturnRequestInput!
     ): OrderReturnRequestOutput @resolver(class: "Robusta\\OrderReturn\\Model\\Resolver\\SubmitOrderReturnRequest")
 }
+
 input OrderReturnRequestInput {
     order_id: Int!
     reason: String
     items: [OrderReturnItemInput!]!
 }
+
 input OrderReturnItemInput {
     order_item_id: Int!
     qty: Int!
     reason: String
     images: [String]
 }
+
+type OrderReturnWithItems {
+    return_request: OrderReturnDetail
+}
+
+type OrderReturnDetail {
+    id: Int
+    order_id: Int
+    return_status: String
+    approval_status: String
+    return_reason: String
+    rejection_reason: String
+    return_issue_date: String
+    return_completion_date: String
+    items: [OrderReturnLineItem!]!
+}
+
+type OrderReturnLineItem {
+    line_number: Int
+    id: Int
+    order_item_id: Int
+    sku: String
+    product_name: String
+    qty: Int
+    qty_ordered: Float
+    return_reason: String
+    rejection_reason: String
+    approval_status: String
+    refund_status: String
+    refund_amount: Float
+    item_image: String
+    return_images: [String]
+}
+
 type OrderReturnRequestOutput {
     id: Int
     order_id: Int
